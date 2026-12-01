@@ -30,12 +30,13 @@ const TEXTOS_CADASTRO = {
     botaoSalvar: 'Finalizar cadastro',
     voltarLogin: 'Já tenho conta — Voltar para o login',
     atencao: 'Atenção',
-    preenchaCampos: 'Preencha todos os campos.',
-    senhasDiferentes: 'As senhas não coincidem.',
+    preenchaCampos: 'Preencha todos os campos para criar sua conta.',
+    senhasDiferentes: 'As senhas não coincidem. Digite a mesma senha nos dois campos.',
     contaCriadaTitulo: 'Conta criada!',
     contaCriadaMensagem: 'Agora faça login com seu usuário e senha.',
     irParaLogin: 'Ir para o login',
     erroCadastroTitulo: 'Erro no cadastro',
+    erroPadrao: 'Não foi possível concluir o cadastro. Tente novamente.',
   },
   en: {
     tituloHeader: 'Create account',
@@ -49,12 +50,13 @@ const TEXTOS_CADASTRO = {
     botaoSalvar: 'Complete sign up',
     voltarLogin: 'Already have an account — Back to login',
     atencao: 'Warning',
-    preenchaCampos: 'Please fill in all fields.',
-    senhasDiferentes: 'Passwords do not match.',
+    preenchaCampos: 'Please fill in all fields to create your account.',
+    senhasDiferentes: 'Passwords do not match. Enter the same password in both fields.',
     contaCriadaTitulo: 'Account created!',
     contaCriadaMensagem: 'Now sign in with your username and password.',
     irParaLogin: 'Go to login',
     erroCadastroTitulo: 'Sign up error',
+    erroPadrao: 'Could not complete sign up. Please try again.',
   },
   es: {
     tituloHeader: 'Crear cuenta',
@@ -68,12 +70,13 @@ const TEXTOS_CADASTRO = {
     botaoSalvar: 'Finalizar registro',
     voltarLogin: 'Ya tengo cuenta — Volver al inicio de sesión',
     atencao: 'Atención',
-    preenchaCampos: 'Completa todos los campos.',
-    senhasDiferentes: 'Las contraseñas no coinciden.',
+    preenchaCampos: 'Completa todos los campos para crear tu cuenta.',
+    senhasDiferentes: 'Las contraseñas no coinciden. Escribe la misma contraseña en ambos campos.',
     contaCriadaTitulo: '¡Cuenta creada!',
     contaCriadaMensagem: 'Ahora inicia sesión con tu usuario y contraseña.',
     irParaLogin: 'Ir al inicio de sesión',
     erroCadastroTitulo: 'Error en el registro',
+    erroPadrao: 'No se pudo completar el registro. Inténtalo de nuevo.',
   },
 } as const;
 
@@ -90,17 +93,24 @@ export default function CadastroScreen() {
   const [senha, setSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
   const [carregando, setCarregando] = useState(false);
+  const [avisoCadastro, setAvisoCadastro] = useState('');
+
+  const limparAviso = () => {
+    if (avisoCadastro) setAvisoCadastro('');
+  };
 
   const handleCadastro = async () => {
-    if (!nome.trim() || !usuario.trim() || !email.trim() || !senha.trim()) {
-      Alert.alert(textos.atencao, textos.preenchaCampos);
+    if (!nome.trim() || !usuario.trim() || !email.trim() || !senha.trim() || !confirmarSenha.trim()) {
+      setAvisoCadastro(textos.preenchaCampos);
       return;
     }
 
     if (senha !== confirmarSenha) {
-      Alert.alert(textos.atencao, textos.senhasDiferentes);
+      setAvisoCadastro(textos.senhasDiferentes);
       return;
     }
+
+    setAvisoCadastro('');
 
     try {
       setCarregando(true);
@@ -109,7 +119,11 @@ export default function CadastroScreen() {
         { text: textos.irParaLogin, onPress: () => router.back() },
       ]);
     } catch (erro: any) {
-      Alert.alert(textos.erroCadastroTitulo, erro.message);
+      const mensagemErro =
+        typeof erro?.message === 'string' && erro.message.trim()
+          ? erro.message
+          : textos.erroPadrao;
+      setAvisoCadastro(mensagemErro);
     } finally {
       setCarregando(false);
     }
@@ -133,7 +147,10 @@ export default function CadastroScreen() {
               placeholder={textos.nomeCompleto}
               placeholderTextColor="#8A94A6"
               value={nome}
-              onChangeText={setNome}
+              onChangeText={(texto) => {
+                setNome(texto);
+                limparAviso();
+              }}
             />
           </View>
 
@@ -145,7 +162,10 @@ export default function CadastroScreen() {
               placeholderTextColor="#8A94A6"
               autoCapitalize="none"
               value={usuario}
-              onChangeText={setUsuario}
+              onChangeText={(texto) => {
+                setUsuario(texto);
+                limparAviso();
+              }}
             />
           </View>
 
@@ -158,7 +178,10 @@ export default function CadastroScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(texto) => {
+                setEmail(texto);
+                limparAviso();
+              }}
             />
           </View>
 
@@ -170,7 +193,10 @@ export default function CadastroScreen() {
               placeholderTextColor="#8A94A6"
               secureTextEntry
               value={senha}
-              onChangeText={setSenha}
+              onChangeText={(texto) => {
+                setSenha(texto);
+                limparAviso();
+              }}
             />
           </View>
 
@@ -182,14 +208,25 @@ export default function CadastroScreen() {
               placeholderTextColor="#8A94A6"
               secureTextEntry
               value={confirmarSenha}
-              onChangeText={setConfirmarSenha}
+              onChangeText={(texto) => {
+                setConfirmarSenha(texto);
+                limparAviso();
+              }}
             />
           </View>
 
+          {avisoCadastro ? (
+            <View style={styles.avisoBox}>
+              <Ionicons name="alert-circle-outline" size={18} color="#B45309" />
+              <Text style={styles.avisoTexto}>{avisoCadastro}</Text>
+            </View>
+          ) : null}
+
           <TouchableOpacity
-            style={styles.botaoSalvar}
+            style={[styles.botaoSalvar, carregando && { opacity: 0.7 }]}
             onPress={handleCadastro}
             disabled={carregando}
+            activeOpacity={0.85}
           >
             {carregando ? (
               <ActivityIndicator color="#FFF" />
@@ -225,6 +262,24 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   input: { flex: 1, fontSize: 15, color: COLORS.texto },
+  avisoBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  avisoTexto: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#92400E',
+    lineHeight: 18,
+  },
   botaoSalvar: {
     backgroundColor: COLORS.azulMarinho,
     height: 54,

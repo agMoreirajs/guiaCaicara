@@ -25,6 +25,39 @@ import { IdiomaApp } from '@/src/i18n/translations';
 const API_BASE_URL = 'http://10.0.2.2/api-roteiro';
 const IDIOMAS_TOPO: IdiomaApp[] = ['pt', 'en', 'es'];
 
+const MENSAGENS_LOGIN = {
+  pt: {
+    camposVaziosTitulo: 'Campos obrigatórios',
+    camposVaziosTexto: 'Preencha seu usuário e sua senha para entrar na sua conta.',
+    usuarioVazioTexto: 'Informe seu nome de usuário ou e-mail para continuar.',
+    senhaVaziaTexto: 'Digite sua senha para entrar na sua conta.',
+    erroLoginTitulo: 'Erro ao entrar',
+    erroPadraoTexto: 'Não foi possível fazer login. Verifique seus dados e tente novamente.',
+    usuarioInvalido: 'O login não retornou um usuário válido.',
+    funcaoIndisponivel: 'A função fazerLogin não foi encontrada em ../src/services/api.',
+  },
+  en: {
+    camposVaziosTitulo: 'Required fields',
+    camposVaziosTexto: 'Enter your username and password to sign in to your account.',
+    usuarioVazioTexto: 'Enter your username or email to continue.',
+    senhaVaziaTexto: 'Enter your password to sign in to your account.',
+    erroLoginTitulo: 'Sign-in error',
+    erroPadraoTexto: 'Could not sign in. Check your credentials and try again.',
+    usuarioInvalido: 'Sign-in did not return a valid user.',
+    funcaoIndisponivel: 'The fazerLogin function was not found in ../src/services/api.',
+  },
+  es: {
+    camposVaziosTitulo: 'Campos obligatorios',
+    camposVaziosTexto: 'Completa tu usuario y contraseña para iniciar sesión.',
+    usuarioVazioTexto: 'Ingresa tu nombre de usuario o correo para continuar.',
+    senhaVaziaTexto: 'Escribe tu contraseña para iniciar sesión.',
+    erroLoginTitulo: 'Error al iniciar sesión',
+    erroPadraoTexto: 'No se pudo iniciar sesión. Revisa tus datos e inténtalo de nuevo.',
+    usuarioInvalido: 'El inicio de sesión no devolvió un usuario válido.',
+    funcaoIndisponivel: 'No se encontró la función hacerLogin en ../src/services/api.',
+  },
+} as const;
+
 async function lerRespostaSegura(resposta: Response) {
   const texto = await resposta.text();
   try {
@@ -43,10 +76,15 @@ export default function LoginScreen() {
   const authContext = useAuth() as any;
   const { idioma, alterarIdioma, t } = useLanguage();
 
+  const idiomaAtivo: 'pt' | 'en' | 'es' =
+    idioma === 'en' || idioma === 'es' ? idioma : 'pt';
+  const msg = MENSAGENS_LOGIN[idiomaAtivo];
+
   const [usuario, setUsuario] = useState('');
   const [senha, setSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [avisoLogin, setAvisoLogin] = useState('');
 
   const [modalRecuperacaoVisivel, setModalRecuperacaoVisivel] = useState(false);
   const [etapaRecuperacao, setEtapaRecuperacao] = useState<'email' | 'codigo'>('email');
@@ -56,17 +94,29 @@ export default function LoginScreen() {
   const [enviandoRecuperacao, setEnviandoRecuperacao] = useState(false);
 
   const handleLogin = async () => {
-    if (!usuario.trim() || !senha.trim()) {
-      Alert.alert(t('erroTitulo'), `${t('usuarioPlaceholder')} / ${t('senhaPlaceholder')}`);
+    const loginLimpo = usuario.trim();
+    const senhaLimpa = senha.trim();
+
+    if (!loginLimpo && !senhaLimpa) {
+      setAvisoLogin(msg.camposVaziosTexto);
       return;
     }
 
+    if (!loginLimpo) {
+      setAvisoLogin(msg.usuarioVazioTexto);
+      return;
+    }
+
+    if (!senhaLimpa) {
+      setAvisoLogin(msg.senhaVaziaTexto);
+      return;
+    }
+
+    setAvisoLogin('');
+
     const funcaoLogin = (apiService as any).fazerLogin;
     if (typeof funcaoLogin !== 'function') {
-      Alert.alert(
-        t('erroTitulo'),
-        'A função fazerLogin não foi encontrada em ../src/services/api.'
-      );
+      Alert.alert(msg.erroLoginTitulo, msg.funcaoIndisponivel);
       return;
     }
 
@@ -75,7 +125,11 @@ export default function LoginScreen() {
 
     try {
       setCarregando(true);
-      const dadosUsuario = await funcaoLogin(usuario.trim(), senha);
+      const dadosUsuario = await funcaoLogin(loginLimpo, senhaLimpa);
+
+      if (!dadosUsuario?.id) {
+        throw new Error(msg.usuarioInvalido);
+      }
 
       if (typeof funcaoEntrar === 'function') {
         await funcaoEntrar({
@@ -86,7 +140,11 @@ export default function LoginScreen() {
 
       router.navigate('/(tabs)');
     } catch (erro: any) {
-      Alert.alert(t('erroTitulo'), erro?.message || 'Não foi possível fazer login.');
+      const detalhe =
+        typeof erro?.message === 'string' && erro.message.trim()
+          ? erro.message
+          : msg.erroPadraoTexto;
+      Alert.alert(msg.erroLoginTitulo, detalhe);
     } finally {
       setCarregando(false);
     }
@@ -197,7 +255,10 @@ export default function LoginScreen() {
                 placeholderTextColor="#8A94A6"
                 autoCapitalize="none"
                 value={usuario}
-                onChangeText={setUsuario}
+                onChangeText={(texto) => {
+                  setUsuario(texto);
+                  if (avisoLogin) setAvisoLogin('');
+                }}
               />
             </View>
 
@@ -209,7 +270,10 @@ export default function LoginScreen() {
                 placeholderTextColor="#8A94A6"
                 secureTextEntry={!mostrarSenha}
                 value={senha}
-                onChangeText={setSenha}
+                onChangeText={(texto) => {
+                  setSenha(texto);
+                  if (avisoLogin) setAvisoLogin('');
+                }}
               />
               <TouchableOpacity onPress={() => setMostrarSenha(!mostrarSenha)}>
                 <Ionicons
@@ -220,10 +284,18 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
 
+            {avisoLogin ? (
+              <View style={styles.avisoBox}>
+                <Ionicons name="alert-circle-outline" size={18} color="#B45309" />
+                <Text style={styles.avisoTexto}>{avisoLogin}</Text>
+              </View>
+            ) : null}
+
             <TouchableOpacity
-              style={styles.botaoEntrar}
+              style={[styles.botaoEntrar, carregando && { opacity: 0.7 }]}
               onPress={handleLogin}
               disabled={carregando}
+              activeOpacity={0.85}
             >
               {carregando ? (
                 <ActivityIndicator color="#FFF" />
@@ -405,7 +477,7 @@ const styles = StyleSheet.create({
   blocoPrincipal: {
     width: '100%',
   },
-  
+
   botaoIdiomaTopo: {
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -468,6 +540,24 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#0F172A',
+  },
+  avisoBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  avisoTexto: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#92400E',
+    lineHeight: 18,
   },
   botaoEntrar: {
     flexDirection: 'row',
