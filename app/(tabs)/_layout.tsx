@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '@/src/theme/colors';
+import { useLanguage } from '@/src/context/LanguageContext';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -11,7 +12,17 @@ const ICONES: Record<string, [IconName, IconName]> = {
   perfil: ['person', 'person-outline'],
 };
 
+const TITULOS_ABAS = {
+  pt: { index: 'Explora', favoritos: 'Favoritos', perfil: 'Perfil' },
+  en: { index: 'Explore', favoritos: 'Favorites', perfil: 'Profile' },
+  es: { index: 'Explorar', favoritos: 'Favoritos', perfil: 'Perfil' },
+} as const;
+
 export default function TabsLayout() {
+  const lang = typeof useLanguage === 'function' ? (useLanguage() as any) ?? {} : {};
+  const idioma: 'pt' | 'en' | 'es' = lang.idioma ?? 'pt';
+  const titulos = TITULOS_ABAS[idioma] ?? TITULOS_ABAS.pt;
+
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -26,9 +37,9 @@ export default function TabsLayout() {
         },
       })}
     >
-      <Tabs.Screen name="index" options={{ title: 'Explora' }} />
-      <Tabs.Screen name="favoritos" options={{ title: 'Favoritos' }} />
-      <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
+      <Tabs.Screen name="index" options={{ title: titulos.index }} />
+      <Tabs.Screen name="favoritos" options={{ title: titulos.favoritos }} />
+      <Tabs.Screen name="perfil" options={{ title: titulos.perfil }} />
     </Tabs>
   );
 }

@@ -15,9 +15,75 @@ import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { cadastrarUsuario } from '@/src/services/api';
 import { COLORS } from '@/src/theme/colors';
+import { useLanguage } from '@/src/context/LanguageContext';
+
+const TEXTOS_CADASTRO = {
+  pt: {
+    tituloHeader: 'Criar conta',
+    titulo: 'Criar sua conta',
+    subtitulo: 'Cadastre-se para salvar suas atrações favoritas na Baixada Santista.',
+    nomeCompleto: 'Nome completo',
+    usuario: 'Nome de usuário',
+    email: 'E-mail',
+    senha: 'Senha',
+    confirmarSenha: 'Confirmar senha',
+    botaoSalvar: 'Finalizar cadastro',
+    voltarLogin: 'Já tenho conta — Voltar para o login',
+    atencao: 'Atenção',
+    preenchaCampos: 'Preencha todos os campos.',
+    senhasDiferentes: 'As senhas não coincidem.',
+    contaCriadaTitulo: 'Conta criada!',
+    contaCriadaMensagem: 'Agora faça login com seu usuário e senha.',
+    irParaLogin: 'Ir para o login',
+    erroCadastroTitulo: 'Erro no cadastro',
+  },
+  en: {
+    tituloHeader: 'Create account',
+    titulo: 'Create your account',
+    subtitulo: 'Sign up to save your favorite attractions in Baixada Santista.',
+    nomeCompleto: 'Full name',
+    usuario: 'Username',
+    email: 'Email',
+    senha: 'Password',
+    confirmarSenha: 'Confirm password',
+    botaoSalvar: 'Complete sign up',
+    voltarLogin: 'Already have an account — Back to login',
+    atencao: 'Warning',
+    preenchaCampos: 'Please fill in all fields.',
+    senhasDiferentes: 'Passwords do not match.',
+    contaCriadaTitulo: 'Account created!',
+    contaCriadaMensagem: 'Now sign in with your username and password.',
+    irParaLogin: 'Go to login',
+    erroCadastroTitulo: 'Sign up error',
+  },
+  es: {
+    tituloHeader: 'Crear cuenta',
+    titulo: 'Crear tu cuenta',
+    subtitulo: 'Regístrate para guardar tus atracciones favoritas en la Baixada Santista.',
+    nomeCompleto: 'Nombre completo',
+    usuario: 'Nombre de usuario',
+    email: 'Correo electrónico',
+    senha: 'Contraseña',
+    confirmarSenha: 'Confirmar contraseña',
+    botaoSalvar: 'Finalizar registro',
+    voltarLogin: 'Ya tengo cuenta — Volver al inicio de sesión',
+    atencao: 'Atención',
+    preenchaCampos: 'Completa todos los campos.',
+    senhasDiferentes: 'Las contraseñas no coinciden.',
+    contaCriadaTitulo: '¡Cuenta creada!',
+    contaCriadaMensagem: 'Ahora inicia sesión con tu usuario y contraseña.',
+    irParaLogin: 'Ir al inicio de sesión',
+    erroCadastroTitulo: 'Error en el registro',
+  },
+} as const;
 
 export default function CadastroScreen() {
   const router = useRouter();
+  const { idioma } = useLanguage();
+  const idiomaAtivo: 'pt' | 'en' | 'es' =
+    idioma === 'en' || idioma === 'es' ? idioma : 'pt';
+  const textos = TEXTOS_CADASTRO[idiomaAtivo];
+
   const [nome, setNome] = useState('');
   const [usuario, setUsuario] = useState('');
   const [email, setEmail] = useState('');
@@ -27,23 +93,23 @@ export default function CadastroScreen() {
 
   const handleCadastro = async () => {
     if (!nome.trim() || !usuario.trim() || !email.trim() || !senha.trim()) {
-      Alert.alert('Atenção', 'Preencha todos os campos.');
+      Alert.alert(textos.atencao, textos.preenchaCampos);
       return;
     }
 
     if (senha !== confirmarSenha) {
-      Alert.alert('Atenção', 'As senhas não coincidem.');
+      Alert.alert(textos.atencao, textos.senhasDiferentes);
       return;
     }
 
     try {
       setCarregando(true);
-      await cadastrarUsuario(nome.trim(), usuario.trim(),email.trim(), senha );
-      Alert.alert('Conta criada!', 'Agora faça login com seu usuário e senha.', [
-        { text: 'Ir para o login', onPress: () => router.back() },
+      await cadastrarUsuario(nome.trim(), usuario.trim(), email.trim(), senha);
+      Alert.alert(textos.contaCriadaTitulo, textos.contaCriadaMensagem, [
+        { text: textos.irParaLogin, onPress: () => router.back() },
       ]);
     } catch (erro: any) {
-      Alert.alert('Erro no cadastro', erro.message);
+      Alert.alert(textos.erroCadastroTitulo, erro.message);
     } finally {
       setCarregando(false);
     }
@@ -54,19 +120,17 @@ export default function CadastroScreen() {
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Stack.Screen options={{ title: 'Criar conta', headerShadowVisible: false }} />
+      <Stack.Screen options={{ title: textos.tituloHeader, headerShadowVisible: false }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.titulo}>Criar sua conta</Text>
-        <Text style={styles.subtitulo}>
-          Cadastre-se para salvar suas atrações favoritas na Baixada Santista.
-        </Text>
+        <Text style={styles.titulo}>{textos.titulo}</Text>
+        <Text style={styles.subtitulo}>{textos.subtitulo}</Text>
 
         <View style={styles.formulario}>
           <View style={styles.inputBox}>
             <Ionicons name="id-card-outline" size={20} color={COLORS.azulMarinho} />
             <TextInput
               style={styles.input}
-              placeholder="Nome completo"
+              placeholder={textos.nomeCompleto}
               placeholderTextColor="#8A94A6"
               value={nome}
               onChangeText={setNome}
@@ -77,7 +141,7 @@ export default function CadastroScreen() {
             <Ionicons name="person-outline" size={20} color={COLORS.azulMarinho} />
             <TextInput
               style={styles.input}
-              placeholder="Nome de usuário"
+              placeholder={textos.usuario}
               placeholderTextColor="#8A94A6"
               autoCapitalize="none"
               value={usuario}
@@ -89,7 +153,7 @@ export default function CadastroScreen() {
             <Ionicons name="mail-outline" size={20} color={COLORS.azulMarinho} />
             <TextInput
               style={styles.input}
-              placeholder="E-mail"
+              placeholder={textos.email}
               placeholderTextColor="#8A94A6"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -102,7 +166,7 @@ export default function CadastroScreen() {
             <Ionicons name="lock-closed-outline" size={20} color={COLORS.azulMarinho} />
             <TextInput
               style={styles.input}
-              placeholder="Senha"
+              placeholder={textos.senha}
               placeholderTextColor="#8A94A6"
               secureTextEntry
               value={senha}
@@ -114,7 +178,7 @@ export default function CadastroScreen() {
             <Ionicons name="shield-checkmark-outline" size={20} color={COLORS.azulMarinho} />
             <TextInput
               style={styles.input}
-              placeholder="Confirmar senha"
+              placeholder={textos.confirmarSenha}
               placeholderTextColor="#8A94A6"
               secureTextEntry
               value={confirmarSenha}
@@ -130,12 +194,12 @@ export default function CadastroScreen() {
             {carregando ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.textoBotao}>Finalizar cadastro</Text>
+              <Text style={styles.textoBotao}>{textos.botaoSalvar}</Text>
             )}
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.botaoVoltar} onPress={() => router.back()}>
-            <Text style={styles.textoVoltar}>Já tenho conta — Voltar para o login</Text>
+            <Text style={styles.textoVoltar}>{textos.voltarLogin}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

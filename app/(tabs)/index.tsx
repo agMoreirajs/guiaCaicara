@@ -9,8 +9,10 @@ import AttractionCard from '@/src/components/AttractionCard';
 import EmptyState from '@/src/components/EmptyState';
 import { COLORS } from '@/src/theme/colors';
 import { buscarAtracoes, buscarCidades } from '@/src/database/database';
+import { useLanguage } from '@/src/context/LanguageContext';
 
 export default function ExploraScreen() {
+  const { idioma, t } = useLanguage();
   const [busca, setBusca] = useState('');
   const temBusca = busca.trim().length > 0;
 
@@ -18,6 +20,13 @@ export default function ExploraScreen() {
   const atracoesEncontradas = useMemo(() => buscarAtracoes(busca), [busca]);
 
   const nenhumResultado = cidadesFiltradas.length === 0 && atracoesEncontradas.length === 0;
+
+  const textoSemResultado =
+    idioma === 'en'
+      ? `No results for "${busca}".`
+      : idioma === 'es'
+        ? `Sin resultados para "${busca}".`
+        : `Nenhum resultado para "${busca}".`;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -33,13 +42,13 @@ export default function ExploraScreen() {
           <>
             <AppHeader title="Roteiro Caiçara" subtitle="BAIXADA SANTISTA" />
             <SearchBar value={busca} onChangeText={setBusca} />
-            {!temBusca && <Text style={styles.secao}>Os 9 municípios</Text>}
+            {!temBusca && <Text style={styles.secao}>{t('os9Municipios')}</Text>}
           </>
         }
         ListFooterComponent={
           temBusca && atracoesEncontradas.length > 0 ? (
             <>
-              <Text style={styles.secao}>Pontos turísticos</Text>
+              <Text style={styles.secao}>{t('pontosTuristicos')}</Text>
               {atracoesEncontradas.map((atracao) => (
                 <AttractionCard
                   key={atracao.id}
@@ -52,9 +61,7 @@ export default function ExploraScreen() {
           ) : null
         }
         ListEmptyComponent={
-          nenhumResultado ? (
-            <EmptyState icon="map-outline" texto={`Nenhum resultado para "${busca}".`} />
-          ) : null
+          nenhumResultado ? <EmptyState icon="map-outline" texto={textoSemResultado} /> : null
         }
       />
     </SafeAreaView>
@@ -64,11 +71,11 @@ export default function ExploraScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.areia
+    backgroundColor: COLORS.areia,
   },
 
   conteudo: {
-    paddingBottom: 30
+    paddingBottom: 30,
   },
 
   secao: {
