@@ -47,13 +47,13 @@ try {
         ":expira_em" => $expiraEm,
     ]);
 
-    $mail = new PHPMailer(true);
+ $mail = new PHPMailer(true);
     $mail->CharSet = "UTF-8";
     $mail->isSMTP();
     $mail->Host = "smtp.gmail.com";
     $mail->SMTPAuth = true;
     $mail->Username = "turismoroteirocaicara@gmail.com";
-    $mail->Password = " ";
+    $mail->Password = "jhcypbdoibfnolna";
     $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
     $mail->Port = 587;
 
