@@ -52,12 +52,12 @@ try {
     $mail->isSMTP();
     $mail->Host = "smtp.gmail.com";
     $mail->SMTPAuth = true;
-    $mail->Username = "agathamoreira365@gmail.com";
-    $mail->Password = "fmztlmteqxxygmfc";
+    $mail->Username = "turismoroteirocaicara@gmail.com";
+    $mail->Password = " ";
     $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
     $mail->Port = 587;
 
-    $mail->setFrom("agathamoreira365@gmail.com", "Roteiro Caiçara");
+    $mail->setFrom("turismoroteirocaicara@gmail.com", "Roteiro Caiçara");
     $mail->addAddress($usuario["email"], $usuario["nome"] ?? "");
 
     $mail->isHTML(true);
